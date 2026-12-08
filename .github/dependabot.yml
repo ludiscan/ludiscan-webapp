@@ -29,6 +29,11 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: eslint-config-next
         update-types: [version-update:semver-major]
+      # eslint-config-next や eslint-plugin-react 等が新メジャーに追従してから手動で上げる
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: "@eslint/js"
+        update-types: [version-update:semver-major]
       # three と @types/three はバージョンを揃えて手動で上げる
       - dependency-name: three
         update-types: [version-update:semver-major, version-update:semver-minor]
@@ -68,7 +73,7 @@ updates:
           - eslint-plugin-storybook
           - "@chromatic-com/storybook"
           - "@argos-ci/*"
-        update-types: [minor, patch]
+        # Storybook は本体とアドオンを同じメジャーで揃えないと動かないため、メジャーも 1 PR にまとめる
       lint:
         patterns:
           - eslint
@@ -91,17 +96,25 @@ updates:
           - "@jest/*"
           - "@types/jest"
           - "@testing-library/*"
-          - happy-dom
-          - "@happy-dom/*"
           - jsdom
           - "@types/jsdom"
         update-types: [minor, patch]
+      # happy-dom と @happy-dom/global-registrator は同じバージョンで揃える（メジャーも 1 PR）
+      happy-dom:
+        patterns:
+          - happy-dom
+          - "@happy-dom/*"
       # 上記以外の minor / patch はまとめて 1 PR
+      # patterns: ["*"] を付けて「最も弱い」グループにする。
+      # Dependabot はパターンなしのグループを "@storybook/*" のようなワイルドカードより
+      # 優先して割り当てるため、付けないと上の専用グループが空になる。
       dependencies:
         dependency-type: production
+        patterns: ["*"]
         update-types: [minor, patch]
       dev-dependencies:
         dependency-type: development
+        patterns: ["*"]
         update-types: [minor, patch]
 
   # ---------------------------------------------------------------------------
