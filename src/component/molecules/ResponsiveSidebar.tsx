@@ -69,6 +69,9 @@ const SidebarContent = styled(PanelCard)`
   padding-inline: var(--spacing-sm);
   margin: var(--spacing-xs);
   overflow-y: auto;
+
+  /* Smooth scrolling for accessibility */
+  scroll-behavior: smooth;
   pointer-events: auto;
   box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
 
@@ -79,9 +82,6 @@ const SidebarContent = styled(PanelCard)`
   &.visible {
     transform: translateX(0);
   }
-
-  /* Smooth scrolling for accessibility */
-  scroll-behavior: smooth;
 
   /* Custom scrollbar styling for webkit browsers */
   &::-webkit-scrollbar {
@@ -95,10 +95,10 @@ const SidebarContent = styled(PanelCard)`
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) => theme.colors.border.default};
     border-radius: 3px;
+  }
 
-    &:hover {
-      background: ${({ theme }) => theme.colors.border.interactive};
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: ${({ theme }) => theme.colors.border.interactive};
   }
 `;
 
