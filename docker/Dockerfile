@@ -1,6 +1,6 @@
 # syntax=docker.io/docker/dockerfile:1
 
-FROM node:24.1.0-alpine3.20 AS base
+FROM node:24.24.0-alpine3.24 AS base
 
 # 1. Install dependencies only when needed
 FROM base AS deps
