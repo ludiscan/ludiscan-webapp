@@ -23,6 +23,16 @@ export const en = {
     description: 'Description',
   },
 
+  // Landing page
+  landing: {
+    description: 'An analysis tool that overlays gameplay logs on 3D/2D maps.',
+    start: 'Get started',
+    docs: 'Docs',
+    github: 'GitHub',
+    login: 'Sign in',
+    navLabel: 'Site',
+  },
+
   // Login page
   login: {
     title: 'Ludiscan Account',
