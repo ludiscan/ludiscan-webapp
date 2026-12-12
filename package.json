@@ -91,7 +91,7 @@
     "@testing-library/user-event": "^14.6.14",
     "@types/cookie": "^1.0.0",
     "@types/file-saver": "^2.0.7",
-    "@types/jest": "^29.5.14",
+    "@types/jest": "^30.0.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
