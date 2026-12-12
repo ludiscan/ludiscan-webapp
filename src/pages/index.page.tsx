@@ -107,10 +107,10 @@ const IndexPage = styled(Component)`
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
-  background: ${({ theme }) => theme.colors.background.default};
 
   /* Smooth scrolling */
   scroll-behavior: smooth;
+  background: ${({ theme }) => theme.colors.background.default};
 
   &__content {
     position: relative;

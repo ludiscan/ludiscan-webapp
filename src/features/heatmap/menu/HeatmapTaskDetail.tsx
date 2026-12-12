@@ -32,10 +32,10 @@ const Container = styled.div`
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) => theme.colors.border.default};
     border-radius: 3px;
+  }
 
-    &:hover {
-      background: ${({ theme }) => theme.colors.border.strong};
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: ${({ theme }) => theme.colors.border.strong};
   }
 `;
 

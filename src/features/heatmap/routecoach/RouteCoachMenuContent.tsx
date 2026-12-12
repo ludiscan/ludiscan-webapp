@@ -101,10 +101,10 @@ const ScrollableClusterSection = styled(ScrollableClusterSectionComponent)`
   &::-webkit-scrollbar-thumb {
     background: #ccc;
     border-radius: 2px;
+  }
 
-    &:hover {
-      background: #999;
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: #999;
   }
 `;
 
