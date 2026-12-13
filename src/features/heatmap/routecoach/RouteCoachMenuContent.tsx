@@ -114,6 +114,8 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
   const projectId = service.projectId;
   const sessionId = service.sessionId;
   const enabled = useMemo(() => Number.isFinite(projectId) && sessionId != null, [projectId, sessionId]);
+  // 共有リンクの閲覧者は生成済みの改善ルートを見るだけで、新しい生成は起動できない
+  const canGenerate = !service.isEmbed;
 
   // プレイヤーID入力
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
@@ -201,8 +203,8 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
   const isTaskRunning = taskStatus?.status === 'pending' || taskStatus?.status === 'processing';
   const busy = isGenerating || isTaskFetching || isTaskRunning;
   const disabled = useMemo(() => {
-    return !enabled || busy || !projectId || !sessionId;
-  }, [busy, enabled, projectId, sessionId]);
+    return !enabled || busy || !projectId || !sessionId || !canGenerate;
+  }, [busy, canGenerate, enabled, projectId, sessionId]);
 
   // タスク実行中のメッセージ
   const taskStatusMessage = useMemo(() => {
@@ -238,8 +240,8 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
     setSelectedPlayerId('');
     patchRouteCoach({ selectedClusterId: null });
 
-    // セッションが有効な場合、自動的に改善ルート生成を開始
-    if (projectId && sessionId != null) {
+    // セッションが有効な場合、自動的に改善ルート生成を開始（共有リンクの閲覧者では起動しない）
+    if (canGenerate && projectId && sessionId != null) {
       startGeneration(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -259,8 +261,10 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
   }, []);
 
   // 改善ルートデータを取得（クラスター一覧用）
+  // 共有リンクの閲覧者は生成タスクを持たないので、生成済みのデータをそのまま読む
+  const canShowClusters = canGenerate ? !!taskStatus : true;
   const { data: clusterData } = useImprovementRoutes(projectId || 0, sessionId, selectedPlayerId, {
-    enabled: enabled && !!taskStatus,
+    enabled: enabled && canShowClusters,
   });
 
   return (
@@ -268,16 +272,18 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
       <Text text={'Route Coach v2'} fontSize={theme.typography.fontSize['2xl']} />
 
       {/* 改善ルート生成ボタン */}
-      <FlexRow gap={8}>
-        <Button onClick={onStartGeneration} disabled={disabled} title='プロジェクトの改善ルートを生成' scheme={'primary'} fontSize={'sm'}>
-          {busy ? '生成中…' : '改善ルート生成'}
-        </Button>
-        {taskStatus?.status === 'completed' && (
-          <Button onClick={onForceRegenerate} disabled={disabled} title='既存のタスクを削除して強制的に再生成' scheme={'secondary'} fontSize={'sm'}>
-            再生成
+      {canGenerate ? (
+        <FlexRow gap={8}>
+          <Button onClick={onStartGeneration} disabled={disabled} title='プロジェクトの改善ルートを生成' scheme={'primary'} fontSize={'sm'}>
+            {busy ? '生成中…' : '改善ルート生成'}
           </Button>
-        )}
-      </FlexRow>
+          {taskStatus?.status === 'completed' && (
+            <Button onClick={onForceRegenerate} disabled={disabled} title='既存のタスクを削除して強制的に再生成' scheme={'secondary'} fontSize={'sm'}>
+              再生成
+            </Button>
+          )}
+        </FlexRow>
+      ) : null}
 
       {/* タスク実行中のステータス */}
       {taskStatusMessage ? <Hint>{taskStatusMessage}</Hint> : null}
@@ -286,7 +292,7 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
       {taskStatus?.status === 'failed' ? <ErrorBox>生成に失敗しました：{taskStatus.error_message || '不明なエラー'}</ErrorBox> : null}
 
       {/* まだ生成がない */}
-      {!taskStatus ? (
+      {canGenerate && !taskStatus ? (
         <EmptyBox onClick={onStartGeneration}>
           <u>改善ルート生成</u>ボタンでプロジェクトの改善ルートを生成できます。
         </EmptyBox>
@@ -308,7 +314,7 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
       )}
 
       {/* クラスター選択リスト */}
-      {taskStatus && sessionId && clusterData && clusterData.length > 0 ? (
+      {canShowClusters && sessionId && clusterData && clusterData.length > 0 ? (
         <ScrollableClusterSection>
           <FlexColumn gap={8}>
             <FlexRow gap={8} align={'space-between'}>
@@ -323,7 +329,7 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
             />
           </FlexColumn>
         </ScrollableClusterSection>
-      ) : taskStatus ? (
+      ) : canShowClusters ? (
         <Hint>このプレイヤーのクラスターはまだ生成されていません。</Hint>
       ) : null}
     </FlexColumn>
