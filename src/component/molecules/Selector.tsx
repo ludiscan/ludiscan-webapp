@@ -38,10 +38,10 @@ const ScrollableContentColumn = styled(Menu.ContentColumn)`
   &::-webkit-scrollbar-thumb {
     background: ${({ theme }) => theme.colors.border.default};
     border-radius: ${({ theme }) => theme.borders.radius.sm};
+  }
 
-    &:hover {
-      background: ${({ theme }) => theme.colors.border.strong};
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: ${({ theme }) => theme.colors.border.strong};
   }
 `;
 

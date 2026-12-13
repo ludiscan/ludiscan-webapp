@@ -23,6 +23,16 @@ export const ja = {
     description: '説明',
   },
 
+  // Landing page
+  landing: {
+    description: 'ゲームのプレイログを、3D/2Dのマップに重ねて見る分析ツールです。',
+    start: 'はじめる',
+    docs: 'ドキュメント',
+    github: 'GitHub',
+    login: 'ログイン',
+    navLabel: 'サイト内の案内',
+  },
+
   // Login page
   login: {
     title: 'Ludiscanアカウント',

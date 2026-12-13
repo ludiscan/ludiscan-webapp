@@ -157,10 +157,10 @@ const Section = styled.div<{ scrollable?: boolean; maxHeight?: number }>`
       &::-webkit-scrollbar-thumb {
         background: rgb(128 128 128 / 30%);
         border-radius: 3px;
+      }
 
-        &:hover {
-          background: rgb(128 128 128 / 50%);
-        }
+      &::-webkit-scrollbar-thumb:hover {
+        background: rgb(128 128 128 / 50%);
       }
     `}
 `;
