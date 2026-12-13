@@ -92,6 +92,8 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
   const projectId = service.projectId;
   const sessionId = service.sessionId;
   const enabled = useMemo(() => Number.isFinite(projectId) && sessionId != null, [projectId, sessionId]);
+  // 共有リンクの閲覧者は生成済みの要約を見るだけで、新しい生成は起動できない
+  const canGenerate = !service.isEmbed;
   const apiClient = useApiClient();
 
   const summaryApi = useSummaryApi();
@@ -161,7 +163,7 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
 
   const busy = isRegenPending || isFetching || summary?.status === 'queued' || summary?.status === 'running';
 
-  const disabled = !enabled || busy;
+  const disabled = !enabled || busy || !canGenerate;
 
   const onRegenerateMessage = useCallback(() => {
     if (disabled) return;
@@ -171,18 +173,21 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
   return (
     <FlexColumn gap={12}>
       <Text text={'AI要約'} fontSize={theme.typography.fontSize['2xl']} />
-      <Button onClick={() => regenMutate()} disabled={disabled} title='要約を再生成（キュー投入）' scheme={'primary'} fontSize={'sm'}>
-        {busy ? '生成中…' : '再生成'}
-      </Button>
+      {canGenerate && (
+        <Button onClick={() => regenMutate()} disabled={disabled} title='要約を再生成（キュー投入）' scheme={'primary'} fontSize={'sm'}>
+          {busy ? '生成中…' : '再生成'}
+        </Button>
+      )}
       {isLoading && <Hint>読み込み中…</Hint>}
       {isError && <ErrorBox>読み込みに失敗しました：{String(error?.message ?? '')}</ErrorBox>}
 
       {/* まだサマリーがない（404→undefined 握り） */}
-      {!isLoading && !summary && (
+      {!isLoading && !summary && canGenerate && (
         <EmptyBox onClick={onRegenerateMessage} data-disabled={disabled}>
           まだ要約がありません。<u>再生成</u>ボタンで作成できます。
         </EmptyBox>
       )}
+      {!isLoading && !summary && !canGenerate && <Hint>まだ要約がありません。</Hint>}
 
       {/* サマリー表示 */}
       {summary && (
@@ -204,7 +209,9 @@ const Component: FC<HeatmapMenuProps> = ({ className, service }) => {
           )}
 
           {/* 失敗時の補足 */}
-          {summary.status === 'error' && !summary.summary_md && <ErrorBox>生成に失敗しました。もう一度「再生成」をお試しください。</ErrorBox>}
+          {summary.status === 'error' && !summary.summary_md && (
+            <ErrorBox>{canGenerate ? '生成に失敗しました。もう一度「再生成」をお試しください。' : '生成に失敗しました。'}</ErrorBox>
+          )}
         </>
       )}
     </FlexColumn>
