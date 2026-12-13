@@ -13,6 +13,8 @@ export function useRouteCoachAction(service: HeatmapDataService) {
   const { mutate: startRouteCoach, isPending: isRouteCoachPending } = useMutation({
     mutationFn: async () => {
       if (!service.projectId || !service.sessionId) throw new Error('Project is required');
+      // 共有リンクの閲覧者は生成を起動しない。生成済みの結果を見るメニューを開くだけ
+      if (service.isEmbed) return null;
       return routeCoachApi.generateImprovementRoutes(service.projectId, service.sessionId);
     },
     onSuccess: async () => {
