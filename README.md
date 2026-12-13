@@ -1,82 +1,127 @@
-# ludiscan-webapp
+<p align="center">
+  <img src="public/favicon/web-app-manifest-192x192.png" width="88" alt="" />
+</p>
 
-[![Covered by Argos Visual Testing](https://argos-ci.com/badge.svg)](https://app.argos-ci.com/bird9-yuhi/ludiscan-webapp/reference)
+<h1 align="center">Ludiscan</h1>
 
-分析ツールのwebapp
+<p align="center">
+  Play logs from your game, drawn on the map they were played on.
+</p>
 
-## 開発環境
+<p align="center">
+  <a href="https://ludiapp.matuyuhi.com">Open the app</a> ·
+  <a href="https://ludiapp.matuyuhi.com/heatmap/docs">Docs</a> ·
+  <a href="https://ludiscan.github.io/ludiscan-webapp">Storybook</a>
+</p>
 
-- Node.js: 24.9.x
-- Bun: 1.4.4 以降
+<p align="center">
+  <img src="docs/images/viewer-replay.jpg" alt="A recorded session replayed on the level model, with the heat map on the floor" width="100%" />
+</p>
 
-### セットアップ
+This repository is the web app of Ludiscan. While a game is played, it sends player positions and
+events to the Ludiscan API. This app draws them over the level's own 3D model, so you can see where
+players went, where they stopped, and where things happened.
+
+## A look around
+
+<p align="center">
+  <img src="docs/images/viewer-events.jpg" alt="The whole level with the event list open" width="49%" />
+  <img src="docs/images/viewer-hotspots.jpg" alt="Hotspots drawn over the heat map" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/images/viewer-heatmap-settings.jpg" alt="Heat map settings in the side panel" width="49%" />
+  <img src="docs/images/docs.jpg" alt="The in-app documentation" width="49%" />
+</p>
+
+- **Heat map in 3D or 2D.** Position logs become a heat map on top of the level model
+  (OBJ, FBX, glTF or GLB). Switch to a flat 2D view when you want the whole map at once.
+- **Replay.** Scrub the timeline or press play and watch each player move through a session.
+- **Events on the map.** Deaths, successes and any custom event your game logs show up as markers.
+  Pick one from the event log and the timeline jumps to that moment.
+- **Hotspots and field objects.** Circle the busiest areas, and see the items and enemies the game
+  reported.
+- **Filters.** Narrow sessions down by platform, app version, date or your own metadata.
+- **Route Coach.** Ask for route suggestions based on how players actually moved.
+- **Sharing.** Create an embed link that expires, export a zip that opens offline, or save a
+  screenshot.
+
+The interface comes in English and Japanese, with light and dark themes.
+
+## How it fits together
+
+```
+your game  ──▶  Ludiscan API  ──▶  this web app
+(Unity client)   (ludiscan-api-v0)
+```
+
+| Repository | What it is |
+| --- | --- |
+| [ludiscan-webapp](https://github.com/ludiscan/ludiscan-webapp) | The viewer and project pages (this repository) |
+| [ludiscan-api-v0](https://github.com/ludiscan/ludiscan-api-v0) | The API that stores logs and builds heat maps |
+| [ludiscan-api-specs](https://github.com/ludiscan/ludiscan-api-specs) | OpenAPI specs for each API version |
+| [ludiscan-unity-api-client](https://github.com/ludiscan/ludiscan-unity-api-client) | Unity package that sends logs from a game |
+
+## Run it locally
+
+You need [Bun](https://bun.sh) 1.4.4 or later, and a Ludiscan API to talk to.
 
 ```bash
-# Bunのインストール (Homebrew)
-brew install bun
-
-# 依存関係のインストール
 bun install
-
-# 開発サーバーの起動
-bun run dev
+cp .env.example .env   # point NEXT_PUBLIC_API_BASE_URL at your API
+bun run dev            # http://localhost:5173
 ```
 
-### API スキーマファイルの生成
-- `swagger.json` を rootに配置し以下を実行する
+| Task | Command |
+| --- | --- |
+| Dev server | `bun run dev` |
+| Production build | `bun run build:prod` |
+| Lint / auto-fix | `bun run lint` / `bun run fix` |
+| Format | `bun run format` |
+| Type check | `bun run type` |
+| Tests | `bun run test` |
+| Storybook | `bun run storybook` |
+
+Before pushing, run them all:
+
 ```bash
-bun run generate:api-schemes
+bun install && bun run fix && bun run format && bun run type && bun run lint
 ```
 
-### Storybook 起動
+## Inside the code
 
-```bash
-bun run storybook
+Next.js (Pages Router) with React and TypeScript. The 3D view is three.js through
+@react-three/fiber, styles are Emotion, UI state is Redux Toolkit, and server data goes through
+TanStack Query.
+
+```
+src/
+  pages/       routes (*.page.tsx) and API routes (*.api.ts)
+  component/   shared UI: atoms, molecules, organisms, templates
+  features/    the heat map viewer, docs and session screens
+  hooks/       shared hooks
+  slices/      Redux slices
+  modeles/     API client and models
+  utils/       helpers
+  locales/     English and Japanese strings
+  styles/      themes and design tokens
+  docs/        the Markdown behind the in-app docs
 ```
 
-## 開発・運用方針
+The API client is typed from `swagger.json`. After the API changes, replace that file and run
+`bun run generate:api-schemes`, or run the **Update API Client** workflow with the new API version
+and it opens a pull request for you.
 
-### 依存パッケージ
+More notes live next to the code: [design system](DESIGN_SYSTEM.md), [security](SECURITY.md),
+[visual tests with Argos](ARGOS_SETUP.md) and the [mock API](src/modeles/MOCK_API_GUIDE.md).
 
-使用するライブラリやパッケージは十分に運用実績があり, 今後も継続的なメンテナンスが見込まれるものを導入する.
-現時点では, 以下のフレームワーク・ライブラリを導入しています (主なものを以下に記載しています)
+## Branches and releases
 
-- [Next.js](https://nextjs.org/)
-- [React](https://react.dev/)
-- [Redux Toolkit](https://redux-toolkit.js.org/)
-- [TanStack Query](https://tanstack.com/query/latest) (旧 React Query)
-- [Emotion](https://emotion.sh/docs/introduction)
-- [three.js](https://threejs.org/)
+- `develop` is the default branch. Pull requests go here.
+- `main` is production. Every push to it is deployed by AWS Amplify (see `amplify.yml`), and
+  Storybook is published to GitHub Pages.
+- The **Bump Version** workflow opens a version pull request, and **Deploy** opens the pull request
+  from `develop` to `main`. A version tag is created once the new version reaches `main`.
 
-### Emotion によるスタイリング
+## License
 
-[HTMLElement に対してスタイリングする](https://emotion.sh/docs/styled#styling-elements-and-components)実装は使用しません.  
-HTML タグがわかりづらい, 機能をもったコンポーネントと識別がしづらいなどがあげられます.
-
-[コンポーネントに対してスタイリングする](https://emotion.sh/docs/styled#styling-any-component)実装を採用しています.
-
-[styled-components の使用ルールを定める | styled-componentsの採用と既存資産を捨てた理由](https://blog.cybozu.io/entry/2020/06/25/105457)
-
-### ブランチ戦略
-
-- `develop`: デフォルトブランチ
-  - 手動デプロイが可能
-  - 開発環境として使用
-
-- `main`: 本番環境用ブランチ
-  - プッシュ時に自動デプロイ
-  - 本番環境として使用
-
-
-## デプロイ
-
-このプロジェクトはAWS Amplifyでデプロイを管理しています。
-
-build設定は`amplify.yml`に記載されてい流ものが実行されます.  
-
-### デプロイフロー
-
-1. 開発は`develop`ブランチで行います
-2. 本番or開発環境へのデプロイは以下のいずれかの方法で行います：
-   - `develop`ブランチから手動デプロイ
-   - `main`ブランチへのプッシュで自動デプロイ
+[MIT](LICENSE)
