@@ -87,7 +87,7 @@
     "@tanstack/eslint-plugin-query": "^5.108.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
+    "@testing-library/user-event": "^14.6.15",
     "@types/cookie": "^1.0.0",
     "@types/file-saver": "^2.0.7",
     "@types/jest": "^30.0.0",
