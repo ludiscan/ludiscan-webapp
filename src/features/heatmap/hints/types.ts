@@ -33,8 +33,8 @@ export type HintDefinition = {
   descriptionKey: string;
   /** Optional i18n key for tips (array) */
   tipsKey?: string;
-  /** Optional image path (from public folder) */
-  imagePath?: string;
+  /** Optional video path (from public folder) */
+  videoPath?: string;
   /** Display order (lower = higher priority, default: 100) */
   order?: number;
 };

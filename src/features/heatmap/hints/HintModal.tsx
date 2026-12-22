@@ -2,6 +2,8 @@ import styled from '@emotion/styled';
 import { useCallback, useMemo, useState } from 'react';
 import { IoBulbOutline } from 'react-icons/io5';
 
+import { HintVideo } from './HintVideo';
+
 import type { HintDefinition } from './types';
 import type { FC } from 'react';
 
@@ -92,10 +94,9 @@ const Component: FC<HintModalProps> = ({ className, isOpen, hint, onClose }) => 
           </FlexColumn>
         )}
 
-        {hint.imagePath && (
-          <div className={`${className}__imageContainer`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hint.imagePath} alt={hint.titleKey} className={`${className}__image`} />
+        {hint.videoPath && (
+          <div className={`${className}__videoContainer`}>
+            <HintVideo src={hint.videoPath} label={title ?? hint.titleKey} />
           </div>
         )}
 
@@ -147,18 +148,12 @@ export const HintModal = styled(Component)`
     flex-shrink: 0;
   }
 
-  &__imageContainer {
+  &__videoContainer {
     width: 100%;
     max-width: 480px;
     margin: 0 auto;
     overflow: hidden;
     border-radius: ${({ theme }) => theme.borders.radius.md};
-  }
-
-  &__image {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 
   &__footer {
