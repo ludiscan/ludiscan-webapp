@@ -57,6 +57,10 @@ bun install && bun run fix && bun run format && bun run type && bun run lint
 
 ALL errors must be fixed. No exceptions.
 
+## Automatic PR Review
+
+Every push to a pull request that is not a draft gets a Claude review in Japanese (`.github/workflows/review.yml`, guidelines in `.github/review.md`). It ends with a verdict and the label `ready-to-merge` or `needs-human`. The label is a hint: nothing merges by it, and it is not the approval that `develop` requires. A draft gets its review when it is marked ready.
+
 ## Claude Skills
 
 Located in `.claude/skills/`:
