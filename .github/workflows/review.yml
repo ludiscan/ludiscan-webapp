@@ -96,9 +96,9 @@ jobs:
             verdict="$(printf '%s\n' "$bodies" | sed -e 's/\*//g' -e 's/[[:space:]]*$//' | grep '^判定:' | tail -n 1)"
             echo "verdict: ${verdict:-none}"
             # For a person to look at: how pull requests are checked, built and deployed, dependencies, security headers,
-            # sign-in and tokens, the pages anyone can open without signing in, the docs, and the design tokens.
+            # sign-in and tokens, the pages anyone can open without signing in, the docs, and the design tokens and themes.
             paths="$(printf '%s\n' "$files" \
-              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|scripts/|\.storybook/|Makefile$|package\.json$|bun\.lock$|next\.config\.ts$|tsconfig\.json$|(eslint|jest|argos|style-dictionary)\.config\.m?js$|\.(stylelintrc|prettierrc)\.json$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/docs|heatmap/embed)/|src/pages/heatmap/projects/\[project_id\]/mock\.page\.tsx$|src/pages/index\.page\.tsx$|src/docs/|generated/docs-[^/]*\.json$|src/component/organisms/landing/|src/utils/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/hooks/useAuth\.ts$|src/modeles/qeury\.ts$)' || true)"
+              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|scripts/|\.storybook/|Makefile$|package\.json$|bun\.lock$|next\.config\.ts$|tsconfig\.json$|(eslint|jest|argos|style-dictionary)\.config\.m?js$|\.(stylelintrc|prettierrc)\.json$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/docs|heatmap/embed)/|src/pages/heatmap/projects/\[project_id\]/mock\.page\.tsx$|src/pages/index\.page\.tsx$|src/docs/|generated/docs-[^/]*\.json$|src/styles/|src/component/organisms/landing/|src/utils/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/hooks/(useAuth\.ts|useSharedTheme\.tsx)$|src/modeles/(qeury|theme)\.ts$)' || true)"
             [ -z "$paths" ] || printf 'paths for a person:\n%s\n' "$paths"
             if [ "$verdict" = "判定: マージ可" ] && [ -z "$paths" ]; then label=ready-to-merge; fi
           fi
