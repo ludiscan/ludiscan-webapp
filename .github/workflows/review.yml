@@ -42,9 +42,11 @@ jobs:
         if: ${{ env.HAS_TOKEN != 'true' }}
         run: echo "::notice title=No Claude review::The secret CLAUDE_CODE_OAUTH_TOKEN is not registered in this repository."
 
-      # The verdict of an older commit does not hold for this one.
+      # The verdict of an older commit does not hold for this one, nor does one from an earlier run on this commit:
+      # STARTED leaves those out below.
       - name: Take off the last verdict
         run: |
+          echo "STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
           gh label create ready-to-merge --color 0e8a16 --description "Claude review found nothing that needs a person" --force
           gh label create needs-human --color d93f0b --description "Claude review says a person should look" --force
           for label in ready-to-merge needs-human; do
@@ -78,7 +80,7 @@ jobs:
             Review this pull request as .github/review.md says.
             Post the summary with `gh pr review --comment --body "<summary>" ${{ github.event.pull_request.number }}`.
 
-      # Reads the last verdict line in the reviews of this commit. Each inline comment is listed as a review of its own
+      # Reads the last verdict line in the reviews this run posted. Each inline comment is listed as a review of its own
       # with an empty body, and may come after the summary. The label is needs-human when the review did not finish, a
       # request fails, the line is anything else, or the pull request touches the paths below.
       - name: Label the verdict
@@ -90,13 +92,13 @@ jobs:
           if [ "$REVIEWED" = success ] &&
             files="$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" &&
             bodies="$(gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" --paginate \
-              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .commit_id == \"$SHA\") | .body // \"\"")"; then
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .commit_id == \"$SHA\" and .submitted_at >= \"$STARTED\") | .body // \"\"")"; then
             verdict="$(printf '%s\n' "$bodies" | sed -e 's/\*//g' -e 's/[[:space:]]*$//' | grep '^判定:' | tail -n 1)"
             echo "verdict: ${verdict:-none}"
             # For a person to look at: how pull requests are checked, built and deployed, dependencies, security headers,
-            # sign-in and tokens, the pages anyone can open without signing in, and the design tokens.
+            # sign-in and tokens, the pages anyone can open without signing in, the docs, and the design tokens.
             paths="$(printf '%s\n' "$files" \
-              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|package\.json$|bun\.lock$|next\.config\.ts$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/docs|heatmap/embed)/|src/pages/heatmap/projects/\[project_id\]/mock\.page\.tsx$|src/pages/index\.page\.tsx$|src/component/organisms/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/hooks/useAuth\.ts$|src/modeles/qeury\.ts$)' || true)"
+              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|scripts/|\.storybook/|Makefile$|package\.json$|bun\.lock$|next\.config\.ts$|tsconfig\.json$|(eslint|jest|argos|style-dictionary)\.config\.m?js$|\.(stylelintrc|prettierrc)\.json$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/docs|heatmap/embed)/|src/pages/heatmap/projects/\[project_id\]/mock\.page\.tsx$|src/pages/index\.page\.tsx$|src/docs/|generated/docs-[^/]*\.json$|src/component/organisms/landing/|src/utils/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/hooks/useAuth\.ts$|src/modeles/qeury\.ts$)' || true)"
             [ -z "$paths" ] || printf 'paths for a person:\n%s\n' "$paths"
             if [ "$verdict" = "判定: マージ可" ] && [ -z "$paths" ]; then label=ready-to-merge; fi
           fi
