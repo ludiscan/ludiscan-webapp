@@ -1,5 +1,4 @@
 import type { HeatmapTask } from '@src/modeles/heatmaptask';
-import type { QueryState } from '@tanstack/react-query';
 
 /** 最初に確かめるまでの時間。短い集計はここで終わっている */
 const FIRST_DELAY_MS = 500;
@@ -13,31 +12,21 @@ const DELAY_GROWTH = 2;
  */
 const MAX_DELAY_MS = 2000;
 
-/** 取得に失敗し続けているときの間隔の上限。API が不調なときに、待っている全員で押しかけないようにする */
+/** 続けて失敗しているときの間隔の上限。API が不調なときに、待っている全員で押しかけないようにする */
 const MAX_DELAY_AFTER_FAILURE_MS = 30_000;
 
 const UNFINISHED_STATUSES: readonly HeatmapTask['status'][] = ['pending', 'processing'];
 
-type HeatmapTaskQueryState = Pick<
-  QueryState<HeatmapTask | null>,
-  'data' | 'status' | 'dataUpdateCount' | 'errorUpdateCount' | 'dataUpdatedAt' | 'errorUpdatedAt'
->;
+const growingDelay = (firstDelay: number, count: number, maxDelay: number) => Math.min(firstDelay * DELAY_GROWTH ** Math.max(count - 1, 0), maxDelay);
 
 /**
  * 集計が終わったかを次に確かめるまでの時間（ミリ秒）。もう確かめなくてよければ false。
- * 失敗した直後は、最後に取得できてからの長さと同じだけ待つ。失敗が続くほど延び、取得できたら元の間隔に戻る。
- * @param state タスクを取得するクエリの状態
- * @param createdStatus 作成したときのタスクの状態。まだ一度も取得できていない間に使う
+ * @param status 最後に分かっているタスクの状態
+ * @param checkCount これまでに確かめた回数（失敗した回も数える）
+ * @param failuresInARow 最後に取得できてから、続けて失敗した回数
  */
-export function nextHeatmapPollDelay(state: HeatmapTaskQueryState, createdStatus: HeatmapTask['status'] | undefined): number | false {
-  const taskStatus = state.data?.status ?? createdStatus;
-  if (!taskStatus || !UNFINISHED_STATUSES.includes(taskStatus)) return false;
-  if (state.status === 'error') {
-    const sinceLastSuccess = state.errorUpdatedAt - state.dataUpdatedAt;
-    // タブが裏にある間は確かめないので、その時間だけで長く待たないよう、失敗した回数でも抑える
-    const allowedByCount = MAX_DELAY_MS * DELAY_GROWTH ** (state.errorUpdateCount - 1);
-    return Math.min(Math.max(sinceLastSuccess, MAX_DELAY_MS), allowedByCount, MAX_DELAY_AFTER_FAILURE_MS);
-  }
-  const waited = Math.max(state.dataUpdateCount + state.errorUpdateCount - 1, 0);
-  return Math.min(FIRST_DELAY_MS * DELAY_GROWTH ** waited, MAX_DELAY_MS);
+export function nextHeatmapPollDelay(status: HeatmapTask['status'] | undefined, checkCount: number, failuresInARow: number): number | false {
+  if (!status || !UNFINISHED_STATUSES.includes(status)) return false;
+  if (failuresInARow > 0) return growingDelay(MAX_DELAY_MS, failuresInARow, MAX_DELAY_AFTER_FAILURE_MS);
+  return growingDelay(FIRST_DELAY_MS, checkCount, MAX_DELAY_MS);
 }

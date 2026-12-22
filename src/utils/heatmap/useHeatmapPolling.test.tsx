@@ -108,15 +108,17 @@ describe.each(viewers)('ヒートマップの完了待ち: %s', (_name, useDataS
     unmount();
   });
 
-  test('タブを裏に置いて戻った直後の1回だけの失敗では、長く待たせないこと', async () => {
+  test.each([0, 8])('タブを裏に置いて戻った直後の1回だけの失敗では、長く待たせないこと（その前に%i回断られていた場合）', async (earlierFailures) => {
+    const failure = { error: new Error('unavailable') };
+    for (let i = 0; i < earlierFailures; i += 1) getTask.mockResolvedValueOnce(failure);
     getTask.mockResolvedValue({ data: taskOf('processing') });
     const { result, unmount } = await openViewer();
-    await waitFor(5000);
+    await waitFor(TWO_MINUTES_MS);
     act(() => focusManager.setFocused(false));
     await waitFor(TWO_MINUTES_MS);
     getTask.mockReset();
-    getTask.mockResolvedValueOnce({ error: new Error('unavailable') });
-    getTask.mockResolvedValueOnce({ error: new Error('unavailable') });
+    getTask.mockResolvedValueOnce(failure);
+    getTask.mockResolvedValueOnce(failure);
     getTask.mockResolvedValue({ data: taskOf('completed') });
 
     act(() => focusManager.setFocused(true));

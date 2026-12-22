@@ -21,8 +21,8 @@ export type SessionSearchParams = {
 
 import { useAuth } from '@src/hooks/useAuth';
 import { useApiClient } from '@src/modeles/ApiClientContext';
-import { nextHeatmapPollDelay } from '@src/utils/heatmap/heatmapPolling';
 import { parseTransformHeader } from '@src/utils/heatmap/modelTransform';
+import { useHeatmapPolling } from '@src/utils/heatmap/useHeatmapPolling';
 
 // Field object log type (matches API response)
 export type FieldObjectLog = {
@@ -218,6 +218,8 @@ export function useOnlineHeatmapDataService(projectId: number | undefined, initi
     setTaskId(createdTask.taskId);
   }, [createdTask]);
 
+  const refetchInterval = useHeatmapPolling(createdTask?.status);
+
   // v0.1 API - normalized density (0-1 range)
   const { data: task } = useQuery({
     queryKey: ['heatmap', isAuthorized, taskId],
@@ -234,8 +236,7 @@ export function useOnlineHeatmapDataService(projectId: number | undefined, initi
     enabled: taskId !== null && isAuthorized,
     // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は refetchInterval で更新）
     staleTime: (query) => (query.state.data?.status === 'completed' ? Infinity : 0),
-    // 一度も取得できていない間は、作成時の状態をもとに確かめ続ける
-    refetchInterval: ({ state }) => nextHeatmapPollDelay(state, createdTask?.status),
+    refetchInterval,
     // apiClientは関数なので、依存配列に含めない（Contextから毎回取得されるため）
   });
 

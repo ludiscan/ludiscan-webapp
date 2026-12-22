@@ -8,8 +8,8 @@ import type { Project } from '@src/modeles/project';
 import type { Session } from '@src/modeles/session';
 
 import { createEmbedClient } from '@src/modeles/qeury';
-import { nextHeatmapPollDelay } from '@src/utils/heatmap/heatmapPolling';
 import { parseTransformHeader } from '@src/utils/heatmap/modelTransform';
+import { useHeatmapPolling } from '@src/utils/heatmap/useHeatmapPolling';
 
 /**
  * ファイル形式文字列をModelFileTypeに変換
@@ -96,6 +96,8 @@ export function useEmbedHeatmapDataService(projectId: number | undefined, sessio
     setTaskId(createdTask.taskId);
   }, [createdTask]);
 
+  const refetchInterval = useHeatmapPolling(createdTask?.status);
+
   // v0.1 API - normalized density (0-1 range)
   // eslint-disable-next-line @tanstack/query/exhaustive-deps
   const { data: task } = useQuery({
@@ -112,8 +114,7 @@ export function useEmbedHeatmapDataService(projectId: number | undefined, sessio
     enabled: taskId !== null && !!apiClient,
     // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は refetchInterval で更新）
     staleTime: (query) => (query.state.data?.status === 'completed' ? Infinity : 0),
-    // 一度も取得できていない間は、作成時の状態をもとに確かめ続ける
-    refetchInterval: ({ state }) => nextHeatmapPollDelay(state, createdTask?.status),
+    refetchInterval,
   });
 
   const getMapList = useCallback(
