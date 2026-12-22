@@ -7,21 +7,28 @@ const ONE_MINUTE_MS = 60_000;
 const MAX_CLASS_CHECKS = 1000;
 const CLASS_VIEWERS = 30;
 
+const NOW = 1_000_000;
+
 const loaded = (status: HeatmapTask['status'], checkCount: number, errorCount = 0) => ({
   data: { status } as HeatmapTask,
   status: 'success' as const,
   dataUpdateCount: checkCount,
   errorUpdateCount: errorCount,
+  dataUpdatedAt: NOW,
+  errorUpdatedAt: 0,
 });
 
-const failing = (errorCount: number, data: HeatmapTask | null = null) => ({
+/** 最後に取得できてから failingForMs たったところで、また失敗した状態 */
+const failing = (failingForMs: number, data: HeatmapTask | null = null) => ({
   data,
   status: 'error' as const,
   dataUpdateCount: 0,
-  errorUpdateCount: errorCount,
+  errorUpdateCount: 5,
+  dataUpdatedAt: NOW - failingForMs,
+  errorUpdatedAt: NOW,
 });
 
-const notLoadedYet = { data: null, status: 'success' as const, dataUpdateCount: 0, errorUpdateCount: 0 };
+const notLoadedYet = { ...loaded('pending', 0), data: null };
 
 describe('nextHeatmapPollDelay', () => {
   test('最初は短い間隔で確かめ、だんだん延ばすこと', () => {
@@ -46,14 +53,14 @@ describe('nextHeatmapPollDelay', () => {
     expect(nextHeatmapPollDelay(notLoadedYet, undefined)).toBe(false);
   });
 
-  test('失敗が続くときは間隔を長く延ばすこと', () => {
-    const delays = [1, 2, 3, 4, 5, 6].map((count) => nextHeatmapPollDelay(failing(count), 'pending'));
+  test('失敗が続くほど間隔を延ばし、上限で止めること', () => {
+    const delays = [1000, 4000, 9000, 60_000].map((failingFor) => nextHeatmapPollDelay(failing(failingFor), 'pending'));
 
-    expect(delays).toEqual([2000, 4000, 8000, 16000, 30000, 30000]);
+    expect(delays).toEqual([2000, 4000, 9000, 30_000]);
   });
 
-  test('一度取得できたあとの失敗でも間隔を長く延ばすこと', () => {
-    expect(nextHeatmapPollDelay(failing(3, { status: 'processing' } as HeatmapTask), 'pending')).toBe(8000);
+  test('一度取得できたあとの失敗でも間隔を延ばすこと', () => {
+    expect(nextHeatmapPollDelay(failing(8000, { status: 'processing' } as HeatmapTask), 'pending')).toBe(8000);
   });
 
   test('失敗のあとに取得できたら元の間隔に戻ること', () => {

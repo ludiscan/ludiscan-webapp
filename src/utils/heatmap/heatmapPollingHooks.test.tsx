@@ -88,4 +88,22 @@ describe.each(viewers)('ヒートマップの完了待ち: %s', (_name, useDataS
     expect(getTask).toHaveBeenCalledTimes(failures + 2);
     unmount();
   });
+
+  test('復旧したあとの1回だけの失敗では、長く待たせないこと', async () => {
+    const respond = (count: number, response: unknown) => {
+      for (let i = 0; i < count; i += 1) getTask.mockResolvedValueOnce(response);
+    };
+    const failure = { error: new Error('unavailable') };
+    respond(8, failure);
+    respond(5, { data: taskOf('processing') });
+    respond(2, failure);
+    getTask.mockResolvedValue({ data: taskOf('completed') });
+
+    const { result, unmount } = await openViewer();
+    while (getTask.mock.calls.length < 15) await waitFor(100);
+    await waitFor(5000);
+
+    expect(result.current.task?.status).toBe('completed');
+    unmount();
+  });
 });
