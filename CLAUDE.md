@@ -58,7 +58,7 @@ bun run fix && bun run format && bun run type && bun run lint && bun run test
 ```
 
 - Run `bun install` first only when `package.json` or `bun.lock` changed, or `node_modules` is missing.
-- Do not rerun what passed unless the code changed since. CI also runs the build and the Storybook tests.
+- Do not rerun what passed unless the code changed since. CI also runs the build and the Storybook tests, but only when `src/`, `.storybook/`, `package.json` or `bun.lock` changed. For any other code or config change, run `bun run build:prod` too.
 - Fix the errors your change caused. When errors that were already there would fail CI, fix the small ones and ask before a large fix.
 - Do not hide an error with `any` or `@ts-ignore`.
 

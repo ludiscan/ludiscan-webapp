@@ -81,11 +81,7 @@ bun run dev            # http://localhost:5173
 | Tests | `bun run test` |
 | Storybook | `bun run storybook` |
 
-Before pushing, run them all:
-
-```bash
-bun install && bun run fix && bun run format && bun run type && bun run lint
-```
+Before pushing, run the checks in [CLAUDE.md](CLAUDE.md#before-a-push).
 
 ## Inside the code
 
