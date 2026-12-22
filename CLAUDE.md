@@ -70,7 +70,6 @@ bun run fix && bun run format && bun run type && bun run lint && bun run test
 - Do what was asked. List other things you notice at the end, with the work you suggest next, and leave them alone.
 - Check what another bot reports (a review, a subagent) against the code before acting on it. When it is wrong, answer with the evidence instead of following it.
 - Outside tests, give a number that has a meaning a name.
-- When CI fails, read the log, fix the cause and push again.
 - Check a bug that is hard to reproduce, or a change to sign-in or a release, as much as it needs.
 
 ## Claude Skills
