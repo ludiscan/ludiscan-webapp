@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { FieldObjectLog, HeatmapDataService, MapContentResult, Player, SessionSearchParams } from './HeatmapDataService';
 import type { ModelFileType } from '@src/features/heatmap/ModelLoader';
@@ -8,6 +8,7 @@ import type { Project } from '@src/modeles/project';
 import type { Session } from '@src/modeles/session';
 
 import { createEmbedClient } from '@src/modeles/qeury';
+import { nextHeatmapPollDelay } from '@src/utils/heatmap/heatmapPolling';
 import { parseTransformHeader } from '@src/utils/heatmap/modelTransform';
 
 /**
@@ -28,7 +29,6 @@ function parseModelFileType(fileTypeStr: string | null): ModelFileType | null {
  */
 
 export function useEmbedHeatmapDataService(projectId: number | undefined, sessionId: number | undefined, token: string | undefined): HeatmapDataService {
-  const timer = useRef<NodeJS.Timeout>(undefined);
   const [taskId, setTaskId] = useState<number | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(sessionId ?? null);
   const [sessionHeatmapIds, setSessionHeatmapIds] = useState<number[] | undefined>(undefined);
@@ -110,24 +110,11 @@ export function useEmbedHeatmapDataService(projectId: number | undefined, sessio
     },
     initialData: null,
     enabled: taskId !== null && !!apiClient,
-    // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は下のポーリングで更新）
+    // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は refetchInterval で更新）
     staleTime: (query) => (query.state.data?.status === 'completed' ? Infinity : 0),
+    // 一度も取得できていない間は、作成時の状態をもとに確かめ続ける
+    refetchInterval: ({ state }) => nextHeatmapPollDelay((state.data ?? createdTask)?.status, state.dataUpdateCount + state.errorUpdateCount),
   });
-
-  useEffect(() => {
-    if (!task) return;
-
-    if (task.status === 'pending' || task.status === 'processing') {
-      timer.current = setInterval(async () => {
-        await queryClient.invalidateQueries({ queryKey: ['embed-heatmap'] });
-      }, 500);
-    }
-    return () => {
-      if (timer.current) {
-        clearInterval(timer.current);
-      }
-    };
-  }, [queryClient, task]);
 
   const getMapList = useCallback(
     async (activeOnly?: boolean) => {
