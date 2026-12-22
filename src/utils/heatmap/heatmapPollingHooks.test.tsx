@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 
 import { useEmbedHeatmapDataService } from './EmbedHeatmapDataService';
@@ -47,6 +47,7 @@ describe.each(viewers)('ヒートマップの完了待ち: %s', (_name, useDataS
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
   });
   afterEach(() => {
+    focusManager.setFocused(undefined);
     queryClient.clear();
     jest.useRealTimers();
   });
@@ -101,6 +102,25 @@ describe.each(viewers)('ヒートマップの完了待ち: %s', (_name, useDataS
 
     const { result, unmount } = await openViewer();
     while (getTask.mock.calls.length < 15) await waitFor(100);
+    await waitFor(5000);
+
+    expect(result.current.task?.status).toBe('completed');
+    unmount();
+  });
+
+  test('タブを裏に置いて戻った直後の1回だけの失敗では、長く待たせないこと', async () => {
+    getTask.mockResolvedValue({ data: taskOf('processing') });
+    const { result, unmount } = await openViewer();
+    await waitFor(5000);
+    act(() => focusManager.setFocused(false));
+    await waitFor(TWO_MINUTES_MS);
+    getTask.mockReset();
+    getTask.mockResolvedValueOnce({ error: new Error('unavailable') });
+    getTask.mockResolvedValueOnce({ error: new Error('unavailable') });
+    getTask.mockResolvedValue({ data: taskOf('completed') });
+
+    act(() => focusManager.setFocused(true));
+    while (getTask.mock.calls.length < 2) await waitFor(100);
     await waitFor(5000);
 
     expect(result.current.task?.status).toBe('completed');

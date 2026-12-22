@@ -33,8 +33,10 @@ export function nextHeatmapPollDelay(state: HeatmapTaskQueryState, createdStatus
   const taskStatus = state.data?.status ?? createdStatus;
   if (!taskStatus || !UNFINISHED_STATUSES.includes(taskStatus)) return false;
   if (state.status === 'error') {
-    const failingFor = state.errorUpdatedAt - state.dataUpdatedAt;
-    return Math.min(Math.max(failingFor, MAX_DELAY_MS), MAX_DELAY_AFTER_FAILURE_MS);
+    const sinceLastSuccess = state.errorUpdatedAt - state.dataUpdatedAt;
+    // タブが裏にある間は確かめないので、その時間だけで長く待たないよう、失敗した回数でも抑える
+    const allowedByCount = MAX_DELAY_MS * DELAY_GROWTH ** (state.errorUpdateCount - 1);
+    return Math.min(Math.max(sinceLastSuccess, MAX_DELAY_MS), allowedByCount, MAX_DELAY_AFTER_FAILURE_MS);
   }
   const waited = Math.max(state.dataUpdateCount + state.errorUpdateCount - 1, 0);
   return Math.min(FIRST_DELAY_MS * DELAY_GROWTH ** waited, MAX_DELAY_MS);
