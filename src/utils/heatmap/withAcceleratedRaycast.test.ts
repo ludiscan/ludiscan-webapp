@@ -59,6 +59,27 @@ describe('withAcceleratedRaycast', () => {
     expect(accelerated).toEqual(normal.map((hit) => hit.map((value) => expect.closeTo(value, HIT_DIGITS) as number)));
   });
 
+  test.each<[string, Side[], number[]]>([
+    ['同じ面の向き', [FrontSide, FrontSide], [0.5, 0.5]],
+    ['違う面の向き', [BackSide, FrontSide], [0.5, 0.5]],
+    ['一部の面だけへの割り当て', [FrontSide], [0.5]],
+    ['割り当てなし', [FrontSide, FrontSide], []],
+  ])('マテリアルが複数で%sでも、通常の当たり判定と同じ位置に当たること', (_, sides, shares) => {
+    const mesh = createTerrain();
+    const vertexCount = mesh.geometry.index!.count;
+    let start = 0;
+    shares.forEach((share, materialIndex) => {
+      mesh.geometry.addGroup(start, vertexCount * share, materialIndex);
+      start += vertexCount * share;
+    });
+    mesh.material = sides.map((side) => new MeshBasicMaterial({ side }));
+
+    const normal = castGrid(mesh, false);
+    const accelerated = withAcceleratedRaycast(mesh, () => castGrid(mesh, true));
+
+    expect(accelerated).toEqual(normal.map((hit) => hit.map((value) => expect.closeTo(value, HIT_DIGITS) as number)));
+  });
+
   test('終わったら元の当たり判定に戻すこと', () => {
     const mesh = createTerrain();
     const original = mesh.raycast;

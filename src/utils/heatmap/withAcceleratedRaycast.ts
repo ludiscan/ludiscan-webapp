@@ -1,17 +1,12 @@
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 
+import { canAccelerateRaycast } from './canAccelerateRaycast';
+
 import type { Mesh, Object3D } from 'three';
 import type { MeshBVHOptions } from 'three-mesh-bvh';
 
 /** indirect: 元の頂点の並びを変えずに木だけを作る。ライブラリの型定義には載っていないので、ここで足す */
 const TREE_OPTIONS: MeshBVHOptions & { indirect: boolean } = { indirect: true };
-
-/** 頂点が動くメッシュや複数描画のメッシュは、検索用の木と実際の形がずれるので対象にしない */
-function canAccelerate(object: Object3D): object is Mesh {
-  if (!(object as Partial<Mesh>).isMesh) return false;
-  if ('isSkinnedMesh' in object || 'isInstancedMesh' in object || 'isBatchedMesh' in object) return false;
-  return !(object as Mesh).geometry.morphAttributes.position;
-}
 
 /**
  * callback の間だけ、group の中のメッシュの当たり判定を、検索用の木（BVH）を使う速いものに切り替える。
@@ -20,7 +15,7 @@ function canAccelerate(object: Object3D): object is Mesh {
 export function withAcceleratedRaycast<T>(group: Object3D, callback: () => T): T {
   const meshes: Mesh[] = [];
   group.traverse((object) => {
-    if (canAccelerate(object)) meshes.push(object);
+    if (canAccelerateRaycast(object)) meshes.push(object);
   });
   const originalRaycasts = meshes.map((mesh) => mesh.raycast);
 
