@@ -6,6 +6,7 @@ import type { FC } from 'react';
 import { useSelectable } from '@src/features/heatmap/selection/hooks';
 import { useGeneralPick } from '@src/hooks/useGeneral';
 import { layers, zIndexes } from '@src/styles/style';
+import { withAcceleratedRaycast } from '@src/utils/heatmap/withAcceleratedRaycast';
 
 // v0.1 API: normalizedDensity is already 0-1 range
 export type PointWithDensity = { x: number; y: number; z?: number; normalizedDensity: number };
@@ -83,30 +84,32 @@ const HeatmapFillOverlayComponent: FC<Props> = ({ group, points, cellSize, offse
 
     const raycaster = new THREE.Raycaster();
     raycaster.layers.set(targetLayer ?? layers.raycast);
-    if (raycaster.firstHitOnly !== undefined) raycaster.firstHitOnly = true;
+    raycaster.firstHitOnly = true;
 
     const out: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color }[] = [];
 
-    for (const [key, v] of bins) {
-      const [i, k] = key.split(',').map((n) => parseInt(n, 10));
-      const cx = (i + 0.5) * worldCellSize;
-      const cz = (k + 0.5) * worldCellSize;
+    withAcceleratedRaycast(group, () => {
+      for (const [key, v] of bins) {
+        const [i, k] = key.split(',').map((n) => parseInt(n, 10));
+        const cx = (i + 0.5) * worldCellSize;
+        const cz = (k + 0.5) * worldCellSize;
 
-      // v0.1: Cell average is already normalized 0-1
-      const t = clamp(v.sum / v.count, 0, 1);
+        // v0.1: Cell average is already normalized 0-1
+        const t = clamp(v.sum / v.count, 0, 1);
 
-      if (t < minThreshold || t > maxThreshold) continue;
+        if (t < minThreshold || t > maxThreshold) continue;
 
-      const origin = new THREE.Vector3(cx, rayY, cz);
-      raycaster.set(origin, new THREE.Vector3(0, -1, 0));
-      const hit = raycaster.intersectObject(group, true)[0];
-      if (!hit || !hit.face) continue;
+        const origin = new THREE.Vector3(cx, rayY, cz);
+        raycaster.set(origin, new THREE.Vector3(0, -1, 0));
+        const hit = raycaster.intersectObject(group, true)[0];
+        if (!hit || !hit.face) continue;
 
-      // Cell is always horizontal (parallel to XZ plane)
-      const quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
-      const pos = hit.point.clone().addScaledVector(new THREE.Vector3(0, 1, 0), offset);
-      out.push({ pos, quat, color: lerpColor(t) });
-    }
+        // Cell is always horizontal (parallel to XZ plane)
+        const quat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+        const pos = hit.point.clone().addScaledVector(new THREE.Vector3(0, 1, 0), offset);
+        out.push({ pos, quat, color: lerpColor(t) });
+      }
+    });
     return out;
   }, [bins, group, worldCellSize, offset, minThreshold, maxThreshold, targetLayer]);
 
