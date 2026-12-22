@@ -113,7 +113,7 @@ export function useEmbedHeatmapDataService(projectId: number | undefined, sessio
     // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は refetchInterval で更新）
     staleTime: (query) => (query.state.data?.status === 'completed' ? Infinity : 0),
     // 一度も取得できていない間は、作成時の状態をもとに確かめ続ける
-    refetchInterval: ({ state }) => nextHeatmapPollDelay((state.data ?? createdTask)?.status, state.dataUpdateCount + state.errorUpdateCount),
+    refetchInterval: ({ state }) => nextHeatmapPollDelay(state, createdTask?.status),
   });
 
   const getMapList = useCallback(
