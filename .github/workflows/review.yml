@@ -1,6 +1,7 @@
 name: review
 
-# Claude reviews a pull request when it is opened as ready, a draft is marked ready for review, or a push lands on it.
+# Claude reviews a pull request when it is opened or reopened as ready, a draft is marked ready for review, or a push
+# lands on it.
 # The review ends with a verdict line, which the last step turns into the label ready-to-merge or needs-human.
 # The label is only a hint for people. Nothing merges by it.
 # A draft only loses the label. Skipped with no label:
@@ -10,7 +11,7 @@ name: review
 # Until CLAUDE_CODE_OAUTH_TOKEN is registered, the job passes and says so in a notice.
 on:
   pull_request:
-    types: [opened, ready_for_review, synchronize, converted_to_draft]
+    types: [opened, reopened, ready_for_review, synchronize, converted_to_draft]
 
 permissions:
   contents: read
@@ -60,6 +61,8 @@ jobs:
       - id: claude
         if: ${{ env.REVIEW == 'true' }}
         uses: anthropics/claude-code-action@v1.0.298
+        # Shorter than the job's limit, so that a review that runs out of time still gets the label needs-human.
+        timeout-minutes: 15
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -75,8 +78,9 @@ jobs:
             Review this pull request as .github/review.md says.
             Post the summary with `gh pr review --comment --body "<summary>" ${{ github.event.pull_request.number }}`.
 
-      # Reads the verdict line of this run's review on this commit. The label is needs-human when the review did not
-      # finish, a request fails, the line is anything else, or the pull request touches the paths below.
+      # Reads the last verdict line in the reviews of this commit. Each inline comment is listed as a review of its own
+      # with an empty body, and may come after the summary. The label is needs-human when the review did not finish, a
+      # request fails, the line is anything else, or the pull request touches the paths below.
       - name: Label the verdict
         if: ${{ !cancelled() && env.REVIEW == 'true' }}
         env:
@@ -84,15 +88,15 @@ jobs:
         run: |
           label=needs-human
           if [ "$REVIEWED" = success ] &&
-            files="$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[].filename')" &&
-            body="$(gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" \
-              --jq "[.[] | select(.user.login == \"github-actions[bot]\" and .commit_id == \"$SHA\")] | last | .body // \"\"")"; then
-            verdict="$(printf '%s\n' "$body" | sed -e 's/\*//g' -e 's/[[:space:]]*$//' | grep '^判定:' | tail -n 1)"
+            files="$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')" &&
+            bodies="$(gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" --paginate \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and .commit_id == \"$SHA\") | .body // \"\"")"; then
+            verdict="$(printf '%s\n' "$bodies" | sed -e 's/\*//g' -e 's/[[:space:]]*$//' | grep '^判定:' | tail -n 1)"
             echo "verdict: ${verdict:-none}"
             # For a person to look at: how pull requests are checked, built and deployed, dependencies, security headers,
             # sign-in and tokens, the pages anyone can open without signing in, and the design tokens.
             paths="$(printf '%s\n' "$files" \
-              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|package\.json$|bun\.lock$|next\.config\.ts$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/embed)/|src/pages/index\.page\.tsx$|src/component/organisms/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/modeles/qeury\.ts$)' || true)"
+              | grep -E '^(\.github/|\.claude/|CLAUDE\.md$|LICENSE$|amplify\.yml$|docker/|package\.json$|bun\.lock$|next\.config\.ts$|tokens\.json$|src/pages/(api|auth|login|signup|password-reset|heatmap/docs|heatmap/embed)/|src/pages/heatmap/projects/\[project_id\]/mock\.page\.tsx$|src/pages/index\.page\.tsx$|src/component/organisms/landing/|src/utils/security/|src/config/env\.ts$|src/slices/authSlice\.ts$|src/hooks/useAuth\.ts$|src/modeles/qeury\.ts$)' || true)"
             [ -z "$paths" ] || printf 'paths for a person:\n%s\n' "$paths"
             if [ "$verdict" = "判定: マージ可" ] && [ -z "$paths" ]; then label=ready-to-merge; fi
           fi

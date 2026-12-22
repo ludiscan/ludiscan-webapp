@@ -57,7 +57,7 @@ Tag each finding with one of these:
 
 ## Reviews after a push
 
-When the pull request has earlier reviews from this workflow (`gh pr view --comments` shows them), review the whole pull request at its latest commit, but do not post a finding again that is already posted and not fixed. Say in the summary which earlier findings are fixed and which are still open. `git log` and `git diff` show what changed since the commit of the last review.
+When the pull request has earlier reviews from this workflow (`gh pr view <number> --json reviews,comments` shows their summaries; `--comments` fails with this workflow's permissions), review the whole pull request at its latest commit, but do not post a finding again that is already posted and not fixed. Say in the summary which earlier findings are fixed and which are still open. `git log` and `git diff` show what changed since the commit of the last review.
 
 ## The verdict
 
@@ -77,5 +77,5 @@ The workflow reads this line and puts the label `ready-to-merge` or `needs-human
 ## How to post
 
 - One inline comment per finding, on its line, starting with its tag, saying what goes wrong and when.
-- Then one summary as a review: each finding in a line with its tag, or "指摘なし", then a short list of things noticed outside the diff (a missing feature, something unnatural to use) as 気づいたこと, then the verdict line.
+- Then one summary as a review: each finding in a line with its tag and its place (`file:line`), or "指摘なし", then a short list of things noticed outside the diff (a missing feature, something unnatural to use) as 気づいたこと, then the verdict line.
 - Write in Japanese. Do not change any file.
