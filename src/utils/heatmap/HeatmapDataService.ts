@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { ModelFileType } from '@src/features/heatmap/ModelLoader';
 import type { HeatmapStates } from '@src/modeles/heatmapView';
@@ -22,6 +22,7 @@ export type SessionSearchParams = {
 import { useAuth } from '@src/hooks/useAuth';
 import { useApiClient } from '@src/modeles/ApiClientContext';
 import { parseTransformHeader } from '@src/utils/heatmap/modelTransform';
+import { useHeatmapPolling } from '@src/utils/heatmap/useHeatmapPolling';
 
 // Field object log type (matches API response)
 export type FieldObjectLog = {
@@ -168,7 +169,6 @@ async function projectCreateTask(apiClient: ReturnType<typeof createClient>, pro
 
 // 通常のオンライン環境用の実装
 export function useOnlineHeatmapDataService(projectId: number | undefined, initialTaskId: number | null, sessionHeatmap: boolean): HeatmapDataService {
-  const timer = useRef<NodeJS.Timeout>(undefined);
   const [taskId, setTaskId] = useState<number | null>(initialTaskId);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessionHeatmapIds, setSessionHeatmapIds] = useState<number[] | undefined>(undefined);
@@ -218,6 +218,8 @@ export function useOnlineHeatmapDataService(projectId: number | undefined, initi
     setTaskId(createdTask.taskId);
   }, [createdTask]);
 
+  const refetchInterval = useHeatmapPolling(createdTask?.status);
+
   // v0.1 API - normalized density (0-1 range)
   const { data: task } = useQuery({
     queryKey: ['heatmap', isAuthorized, taskId],
@@ -232,25 +234,11 @@ export function useOnlineHeatmapDataService(projectId: number | undefined, initi
     },
     initialData: null,
     enabled: taskId !== null && isAuthorized,
-    // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は下のポーリングで更新）
+    // 完了タスクは task_id 単位で不変なので再fetchしない（pending/processing中は refetchInterval で更新）
     staleTime: (query) => (query.state.data?.status === 'completed' ? Infinity : 0),
+    refetchInterval,
     // apiClientは関数なので、依存配列に含めない（Contextから毎回取得されるため）
   });
-
-  useEffect(() => {
-    if (!task) return;
-
-    if (task.status === 'pending' || task.status === 'processing') {
-      timer.current = setInterval(async () => {
-        await queryClient.invalidateQueries({ queryKey: ['heatmap'] });
-      }, 500);
-    }
-    return () => {
-      if (timer.current) {
-        clearInterval(timer.current);
-      }
-    };
-  }, [queryClient, task]);
 
   const getMapList = useCallback(
     async (activeOnly?: boolean) => {

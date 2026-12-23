@@ -9,7 +9,7 @@
   "repository": {
     "url": "https://github.com/ludiscan/ludiscan-webapp"
   },
-  "version": "1.19.3",
+  "version": "1.19.4",
   "scripts": {
     "dev": "next dev --turbopack -p 5173",
     "build:dev": "next build --turbopack",
@@ -61,6 +61,7 @@
     "redux": "^5.0.1",
     "remark-gfm": "^4.0.1",
     "three": "^0.175.0",
+    "three-mesh-bvh": "^0.8.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -24,7 +24,7 @@ export const hintDefinitions: HintDefinition[] = [
     titleKey: 'hints.welcome.title',
     descriptionKey: 'hints.welcome.description',
     tipsKey: 'hints.welcome.tips',
-    imagePath: '/heatmap/heatmap-welcome-hint.gif',
+    videoPath: '/heatmap/heatmap-welcome-hint.mp4',
     order: 0,
   },
   {
@@ -33,7 +33,7 @@ export const hintDefinitions: HintDefinition[] = [
     titleKey: 'hints.menuHeatmap.title',
     descriptionKey: 'hints.menuHeatmap.description',
     tipsKey: 'hints.menuHeatmap.tips',
-    imagePath: '/heatmap/heatmap-menu-hint.gif',
+    videoPath: '/heatmap/heatmap-menu-hint.mp4',
     order: 10,
   },
   {
@@ -66,7 +66,7 @@ export const hintDefinitions: HintDefinition[] = [
     titleKey: 'hints.menuTimeline.title',
     descriptionKey: 'hints.menuTimeline.description',
     tipsKey: 'hints.menuTimeline.tips',
-    imagePath: '/heatmap/heatmap-replay-hint.gif',
+    videoPath: '/heatmap/heatmap-replay-hint.mp4',
     order: 10,
   },
   {
