@@ -6,6 +6,7 @@
       "name": "ludiscan-webapp",
       "dependencies": {
         "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
         "@next/third-parties": "^16.5.3",
         "@react-three/drei": "^10.7.9",
         "@react-three/fiber": "^9.8.2",
@@ -34,7 +35,6 @@
         "@argos-ci/storybook": "^6.5.5",
         "@chromatic-com/storybook": "^5.6.1",
         "@emotion/babel-plugin": "^11.13.5",
-        "@emotion/styled": "^11.14.1",
         "@eslint/compat": "^2.1.1",
         "@eslint/config-array": "^0.23.7",
         "@eslint/eslintrc": "^3.3.7",
