@@ -3,10 +3,10 @@ import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 import { canAccelerateRaycast } from './canAccelerateRaycast';
 
 import type { Mesh, Object3D } from 'three';
-import type { MeshBVHOptions } from 'three-mesh-bvh';
+import type { BVHOptions } from 'three-mesh-bvh';
 
-/** indirect: 元の頂点の並びを変えずに木だけを作る。ライブラリの型定義には載っていないので、ここで足す */
-const TREE_OPTIONS: MeshBVHOptions & { indirect: boolean } = { indirect: true };
+/** indirect: 元の頂点の並びを変えずに木だけを作る */
+const TREE_OPTIONS: BVHOptions = { indirect: true };
 
 /**
  * callback の間だけ、group の中のメッシュの当たり判定を、検索用の木（BVH）を使う速いものに切り替える。
