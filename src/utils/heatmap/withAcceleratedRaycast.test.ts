@@ -80,6 +80,16 @@ describe('withAcceleratedRaycast', () => {
     expect(accelerated).toEqual(normal.map((hit) => hit.map((value) => expect.closeTo(value, HIT_DIGITS) as number)));
   });
 
+  test('マテリアルが1つで groups が一部の面だけでも、通常の当たり判定と同じ位置に当たること', () => {
+    const mesh = createTerrain();
+    mesh.geometry.addGroup(0, mesh.geometry.index!.count / 2, 0);
+
+    const normal = castGrid(mesh, false);
+    const accelerated = withAcceleratedRaycast(mesh, () => castGrid(mesh, true));
+
+    expect(accelerated).toEqual(normal.map((hit) => hit.map((value) => expect.closeTo(value, HIT_DIGITS) as number)));
+  });
+
   test('終わったら元の当たり判定に戻すこと', () => {
     const mesh = createTerrain();
     const original = mesh.raycast;
