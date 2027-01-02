@@ -150,3 +150,7 @@ updates:
       - dependencies
     commit-message:
       prefix: chore(docker)
+    ignore:
+      # Node.js ランタイム (24.x) に合わせる（メジャーは手動で上げる）
+      - dependency-name: node
+        update-types: [version-update:semver-major]
