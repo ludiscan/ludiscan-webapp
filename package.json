@@ -124,7 +124,7 @@
     "stylelint": "^18.2.0",
     "stylelint-config-recess-order": "^7.10.2",
     "stylelint-config-standard": "^41.1.0",
-    "ts-jest": "^29.4.15",
+    "ts-jest": "^29.4.16",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0"
